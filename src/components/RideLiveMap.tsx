@@ -235,6 +235,7 @@ export default function RideLiveMap({
       if (marker) {
         marker.setLatLng(position);
         marker.setIcon(icon);
+        marker.bindPopup(createRiderPopup(group.riders, distanceUnit));
       } else {
         const newMarker = L.marker(position, { icon, title: isCluster ? group.riders.length + ' riders together' : rider.rider_name });
         newMarker.bindPopup(createRiderPopup(group.riders, distanceUnit));
