@@ -7,7 +7,8 @@ This project is a Vite + React single-page app backed by Supabase. The repositor
 1. Copy `.env.example` to `.env.local`.
 2. Set `VITE_SUPABASE_URL` to your Supabase project URL.
 3. Set `VITE_SUPABASE_PUBLISHABLE_KEY` to the project's publishable key (or legacy anon key).
-4. Do not use a Supabase service-role/secret key in the browser or in any `VITE_*` variable.
+4. Set `VITE_MAPTILER_API_KEY` to your MapTiler API key for Leaflet map tiles.
+5. Do not use a Supabase service-role/secret key in the browser or in any `VITE_*` variable.
 
 ## 2. Deploy on Vercel
 
@@ -20,6 +21,7 @@ This project is a Vite + React single-page app backed by Supabase. The repositor
 4. Add these Environment Variables for **Production**, **Preview**, and **Development** as appropriate:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `VITE_MAPTILER_API_KEY`
 5. Deploy. The included `vercel.json` sends app routes such as `/dashboard/history` and `/room/:id` to the SPA entry point and applies safe service-worker headers.
 
 ## 3. Update Supabase after deployment
@@ -48,5 +50,6 @@ After deployment, test using two separate signed-in devices/accounts:
 ## Notes
 
 - Browser geolocation and installable PWA behavior require HTTPS in production (localhost is allowed for local development).
+- Configure allowed HTTP referrers/domains on your MapTiler API key to include your deployed Vercel origin and localhost if testing locally.
 - The app shell can load from cache during brief network interruptions; live maps, GPS sharing, Supabase data, chat, and notifications still require network access.
 - This repository configuration prepares Vercel deployment; it does not create a Vercel project or deploy without connecting the GitHub repository and setting environment variables in Vercel.
