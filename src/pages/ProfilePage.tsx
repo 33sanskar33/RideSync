@@ -76,7 +76,7 @@ export default function ProfilePage() {
   const initials =
     profile.fullName
       .trim()
-      .split(/\\s+/)
+      .split(/\s+/)
       .slice(0, 2)
       .map((part) => part[0]?.toUpperCase() ?? '')
       .join('') || 'R';
@@ -99,7 +99,7 @@ export default function ProfilePage() {
       return;
     }
 
-    if (phone && !/^[+()\\d\\s-]{7,20}$/.test(phone)) {
+    if (phone && !/^[+()\d\s-]{7,20}$/.test(phone)) {
       setError('Enter a valid phone number, or leave the field empty.');
       return;
     }

@@ -1386,13 +1386,13 @@ return () => {
                     const x = drag.offsetX + event.clientX - drag.pointerX;
                     const y = drag.offsetY + event.clientY - drag.pointerY;
                     setSpeedometerOffset({
-                      x: Math.max(0, Math.min(bounds.width - size - 16, x)),
-                      y: Math.max(0, Math.min(bounds.height - size - 16, y)),
+                      x: Math.max(Math.min(0, -(bounds.width - size - 32)), Math.min(0, x)),
+                      y: Math.max(0, Math.min(Math.max(0, bounds.height - size - 32), y)),
                     });
                   }}
                   onPointerUp={() => { speedometerDrag.current = null; }}
                   onPointerCancel={() => { speedometerDrag.current = null; }}
-                  className="absolute left-4 top-4 z-[1000] flex h-[68px] w-[68px] cursor-grab touch-none select-none flex-col items-center justify-center rounded-full border-[3px] border-white bg-charcoal/90 text-white shadow-xl active:cursor-grabbing"
+                  className="absolute right-4 top-4 z-[1000] flex h-[68px] w-[68px] cursor-grab touch-none select-none flex-col items-center justify-center rounded-full border-[3px] border-white bg-charcoal/90 text-white shadow-xl active:cursor-grabbing"
                   style={{ transform: `translate(${speedometerOffset.x}px, ${speedometerOffset.y}px)` }}
                 >
                   <span className="font-mono text-xl font-bold leading-none tabular-nums">
