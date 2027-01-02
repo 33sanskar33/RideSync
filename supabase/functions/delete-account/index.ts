@@ -1,13 +1,22 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") ?? "";
+  const isAllowedOrigin =
+    origin === "https://ride-sync-7lik.vercel.app" ||
+    /^https:\/\/ride-sync-[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
+    origin === "http://localhost:5173" ||
+    origin === "http://127.0.0.1:5173";
+  return {
+    "Access-Control-Allow-Origin": isAllowedOrigin ? origin : "https://ride-sync-7lik.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
 
-function json(body: Record<string, unknown>, status = 200) {
+function json(corsHeaders: Record<string, string>, body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -15,21 +24,22 @@ function json(body: Record<string, unknown>, status = 200) {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (req.method !== "POST") return json(corsHeaders, { error: "Method not allowed" }, 405);
 
   try {
     const authorization = req.headers.get("Authorization");
-    if (!authorization) return json({ error: "Authentication required" }, 401);
+    if (!authorization) return json(corsHeaders, { error: "Authentication required" }, 401);
 
     const body = await req.json();
     if (body?.confirmation !== "DELETE") {
-      return json({ error: "Explicit DELETE confirmation is required" }, 400);
+      return json(corsHeaders, { error: "Explicit DELETE confirmation is required" }, 400);
     }
 
     const password = typeof body?.password === "string" ? body.password : "";
     if (!password) {
-      return json({ error: "Current password is required to delete your account" }, 400);
+      return json(corsHeaders, { error: "Current password is required to delete your account" }, 400);
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -49,11 +59,11 @@ Deno.serve(async (req) => {
     });
     const { data: { user }, error: userError } = await userClient.auth.getUser();
     if (userError || !user) {
-      return json({ error: "Your session is invalid. Sign in again and retry." }, 401);
+      return json(corsHeaders, { error: "Your session is invalid. Sign in again and retry." }, 401);
     }
 
     if (!user.email) {
-      return json({ error: "Account email is unavailable for password verification." }, 400);
+      return json(corsHeaders, { error: "Account email is unavailable for password verification." }, 400);
     }
 
     const reauthClient = createClient(supabaseUrl, publishableKey, {
@@ -64,7 +74,7 @@ Deno.serve(async (req) => {
       password,
     });
     if (reauthError || reauthData.user?.id !== user.id) {
-      return json({ error: "Incorrect password. Please enter your current password to delete your account." }, 403);
+      return json(corsHeaders, { error: "Incorrect password. Please enter your current password to delete your account." }, 403);
     }
 
     const admin = createClient(supabaseUrl, secretKey, {
@@ -101,9 +111,9 @@ Deno.serve(async (req) => {
     const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteError) throw deleteError;
 
-    return json({ success: true });
+    return json(corsHeaders, { success: true });
   } catch (error) {
     console.error("delete-account failed:", error);
-    return json({ error: error instanceof Error ? error.message : "Account deletion failed" }, 500);
+    return json(corsHeaders, { error: error instanceof Error ? error.message : "Account deletion failed" }, 500);
   }
 });
