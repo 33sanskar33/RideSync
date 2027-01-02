@@ -113,6 +113,8 @@ async function handleSubmit(e: FormEvent) {
 
     if (backendMessage.includes('Too many incorrect room codes')) {
       setError('Too many incorrect room codes. Please wait 15 minutes before trying again.');
+    } else if (backendMessage.includes('already in an active ride room')) {
+      setError('You are already in an active ride room. End your current ride before joining another.');
     } else {
       setError('Could not join the ride. Please check the code and try again.');
     }
