@@ -169,7 +169,7 @@ async function handleSubmit(e: FormEvent) {
           <FormField
   label="Your name"
   type="text"
-  placeholder="Enter your rider name"
+  placeholder="Rider"
   value={riderName}
   onChange={(e) => setRiderName(e.target.value)}
   required
