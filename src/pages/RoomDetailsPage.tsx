@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import RideLiveMap, {
@@ -20,6 +20,7 @@ import {
 import DashboardLayout from '@/components/DashboardLayout';
 import Button from '@/components/Button';
 import CopyCodeButton from '@/components/CopyCodeButton';
+import RideElapsedTimer from '@/components/RideElapsedTimer';
 import RideGroupChat from '@/components/RideGroupChat';
 import RoomCompletionSummary from '@/components/RoomCompletionSummary';
 import { formatDistanceMeters } from '@/lib/distance';
@@ -138,12 +139,24 @@ export default function RoomDetailsPage() {
     typeof Notification === 'undefined' ? 'denied' : Notification.permission
   );
 
-  const elapsedRideSeconds = room
-    ? room.elapsedSeconds +
-      (room.status === 'active' && room.activeSince
-        ? Math.max(0, Math.floor((now - new Date(room.activeSince).getTime()) / 1000))
-        : 0)
-    : 0;
+  const mapLocations = useMemo(
+    () =>
+      locations.map((item) => ({
+        ...item,
+        is_leader: riders.some(
+          (rider) => rider.id === item.member_id && rider.is_leader
+        ),
+      })),
+    [locations, riders]
+  );
+
+  const mapDestination = useMemo(
+    () =>
+      room?.destinationLat != null && room.destinationLng != null
+        ? { latitude: room.destinationLat, longitude: room.destinationLng }
+        : null,
+    [room?.destinationLat, room?.destinationLng]
+  );
 
   
 useEffect(() => {
@@ -295,7 +308,7 @@ const updateRideStatus = async (status: 'active' | 'paused' | 'ended') => {
 useEffect(() => {
   const interval = window.setInterval(() => {
     setNow(Date.now());
-  }, 1000);
+  }, 5000);
 
   return () => window.clearInterval(interval);
 }, []);
@@ -966,16 +979,6 @@ return () => {
   const currentRiderDistanceMeters =
     locations.find((item) => item.member_id === activeMemberId)?.distance_meters ?? 0;
 
-  const formatElapsedTime = (totalSeconds: number) => {
-    const safeSeconds = Math.max(0, Math.floor(totalSeconds));
-    const hours = Math.floor(safeSeconds / 3600);
-    const minutes = Math.floor((safeSeconds % 3600) / 60);
-    const seconds = safeSeconds % 60;
-    return [hours, minutes, seconds]
-      .map((value) => String(value).padStart(2, '0'))
-      .join(':');
-  };
-
   const formatRouteDistance = (meters: number) =>
     formatDistanceMeters(meters, distanceUnit);
 
@@ -1069,9 +1072,11 @@ return () => {
 
   <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
     <p className="text-xs text-charcoal-muted">Total ride time</p>
-    <p className="mt-0.5 font-mono text-xl font-bold tabular-nums text-charcoal" aria-live="off">
-      {formatElapsedTime(elapsedRideSeconds)}
-    </p>
+    <RideElapsedTimer
+      status={room.status}
+      elapsedSeconds={room.elapsedSeconds}
+      activeSince={room.activeSince}
+    />
     <p className="mt-0.5 text-[11px] text-charcoal-muted">
       {room.status === 'waiting'
         ? 'Starts when the leader starts the ride'
@@ -1350,18 +1355,9 @@ return () => {
               <div className="relative h-[380px] w-full">
                 <RideLiveMap
                   distanceUnit={distanceUnit}
-                  locations={locations.map((item) => ({
-                    ...item,
-                    is_leader: riders.some(
-                      (rider) => rider.id === item.member_id && rider.is_leader
-                    ),
-                  }))}
+                  locations={mapLocations}
                   routeCoordinates={routeCoordinates}
-                  destination={
-                    room.destinationLat != null && room.destinationLng != null
-                      ? { latitude: room.destinationLat, longitude: room.destinationLng }
-                      : null
-                  }
+                  destination={mapDestination}
                 />
                 <div
                   role="button"
