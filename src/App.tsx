@@ -52,8 +52,8 @@ export default function App() {
             <Route path="/dashboard/settings" element={<SettingsPage />} />
             <Route path="/dashboard/statistics" element={<StatisticsPage />} />
             <Route path="/dashboard/history" element={<RideHistoryPage />} />
+            <Route path="/room/:roomId" element={<RoomDetailsPage />} />
           </Route>
-          <Route path="/room/:roomId" element={<RoomDetailsPage />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </Suspense>

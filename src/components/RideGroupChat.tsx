@@ -8,6 +8,7 @@ import {
   Wifi,
   Wrench,
 } from 'lucide-react';
+import { sanitizeText } from '@/utils/validation';
 import { supabase } from '@/lib/supabase';
 
 interface RideChatMessage {
@@ -170,7 +171,7 @@ export default function RideGroupChat({
   }, [messages]);
 
   const sendMessage = async (rawMessage: string, messageType: 'text' | 'quick') => {
-    const body = rawMessage.trim();
+    const body = sanitizeText(rawMessage, { maxLength: 500, preserveNewlines: true });
 
     if (!body || sending) return;
 
