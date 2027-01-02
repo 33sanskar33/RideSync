@@ -7,6 +7,7 @@ import { normalizeRoomCode } from '@/utils/demoRoomStore';
 
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
+import { sanitizeText } from '@/utils/validation';
 
 
 
@@ -37,7 +38,7 @@ async function handleSubmit(e: FormEvent) {
   e.preventDefault();
 
   const normalized = normalizeRoomCode(code);
-  const name = riderName.trim();
+  const name = sanitizeText(riderName, { maxLength: 40 });
 
   if (!name) {
     setError('Please enter your name.');

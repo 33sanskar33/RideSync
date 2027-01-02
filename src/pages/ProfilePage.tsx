@@ -5,6 +5,7 @@ import Avatar from '@/components/Avatar';
 import FormField from '@/components/FormField';
 import Button from '@/components/Button';
 import { supabase } from '@/lib/supabase';
+import { sanitizeText } from '@/utils/validation';
 
 interface AccountProfile {
   fullName: string;
@@ -86,8 +87,8 @@ export default function ProfilePage() {
     setError('');
     setSuccess('');
 
-    const fullName = profile.fullName.trim();
-    const phone = profile.phone.trim();
+    const fullName = sanitizeText(profile.fullName, { maxLength: 60 });
+    const phone = sanitizeText(profile.phone, { maxLength: 20 });
 
     if (!fullName) {
       setError('Full name is required.');

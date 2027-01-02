@@ -7,6 +7,7 @@ import FormField from './FormField';
 import CopyCodeButton from './CopyCodeButton';
 import type { DemoRoom } from '@/utils/demoRoomStore';
 import { supabase } from '@/lib/supabase';
+import { sanitizeText } from '@/utils/validation';
 
 interface CreateRideModalProps {
   open: boolean;
@@ -144,13 +145,17 @@ export default function CreateRideModal({ open, onClose }: CreateRideModalProps)
       ).join('');
       const code = `RIDE-${roomCodeSuffix}`;
 
+      const cleanRideName = sanitizeText(name, { maxLength: 80 });
+      const cleanDestination = sanitizeText(destination, { maxLength: 160 });
+      const cleanLeaderName = sanitizeText(leaderName, { maxLength: 40 });
+
       const { data, error } = await supabase
         .from('ride_rooms')
         .insert({
           created_by: authData.user.id,
           room_code: code,
-          ride_name: name.trim(),
-          destination: destination.trim() || null,
+          ride_name: cleanRideName,
+          destination: cleanDestination || null,
           destination_lat: destinationLat,
           destination_lng: destinationLng,
         })
@@ -163,7 +168,7 @@ export default function CreateRideModal({ open, onClose }: CreateRideModalProps)
         'register_ride_room_leader',
         {
           target_room_id: data.id,
-          leader_rider_name: leaderName.trim(),
+          leader_rider_name: cleanLeaderName,
         }
       );
 
