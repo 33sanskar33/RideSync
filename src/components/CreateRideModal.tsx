@@ -125,16 +125,6 @@ export default function CreateRideModal({ open, onClose }: CreateRideModalProps)
         throw new Error('Please sign in before creating a ride.');
       }
 
-      const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
-
-      console.log('RideSync auth diagnostic:', {
-        userExists: !!authData.user,
-        sessionExists: !!sessionData.session,
-        sameUser: authData.user?.id === sessionData.session?.user?.id,
-        sessionError: sessionError?.message ?? null,
-      });
-
       // 32-character alphabet + 10 cryptographically random symbols = 50 bits.
       // Masking is unbiased because the alphabet length is exactly 32.
       const roomCodeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

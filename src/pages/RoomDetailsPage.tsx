@@ -763,9 +763,7 @@ const channel = supabase
     }
   )
   
-.subscribe((status) => {
-  console.log('Ride room realtime:', status);
-});
+.subscribe();
 
 return () => {
   cancelled = true;
