@@ -27,6 +27,11 @@ Deno.serve(async (req) => {
       return json({ error: "Explicit DELETE confirmation is required" }, 400);
     }
 
+    const password = typeof body?.password === "string" ? body.password : "";
+    if (!password) {
+      return json({ error: "Current password is required to delete your account" }, 400);
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
     const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -45,6 +50,21 @@ Deno.serve(async (req) => {
     const { data: { user }, error: userError } = await userClient.auth.getUser();
     if (userError || !user) {
       return json({ error: "Your session is invalid. Sign in again and retry." }, 401);
+    }
+
+    if (!user.email) {
+      return json({ error: "Account email is unavailable for password verification." }, 400);
+    }
+
+    const reauthClient = createClient(supabaseUrl, publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: reauthData, error: reauthError } = await reauthClient.auth.signInWithPassword({
+      email: user.email,
+      password,
+    });
+    if (reauthError || reauthData.user?.id !== user.id) {
+      return json({ error: "Incorrect password. Please enter your current password to delete your account." }, 403);
     }
 
     const admin = createClient(supabaseUrl, secretKey, {
