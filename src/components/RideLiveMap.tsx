@@ -200,11 +200,13 @@ export default function RideLiveMap({
     setMapReady(true);
     setMapError(null);
 
+    const riderMarkers = riderMarkersRef.current;
+    const clusterMarkers = clusterMarkersRef.current;
     const resizeFrame = window.requestAnimationFrame(() => map.invalidateSize());
     return () => {
       window.cancelAnimationFrame(resizeFrame);
-      riderMarkersRef.current.clear();
-      clusterMarkersRef.current.clear();
+      riderMarkers.clear();
+      clusterMarkers.clear();
       map.remove();
       mapRef.current = null;
       setMapReady(false);
