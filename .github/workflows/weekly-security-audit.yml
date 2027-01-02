@@ -1,0 +1,85 @@
+name: Weekly Monday Security Audit
+
+on:
+  schedule:
+    # Runs every Monday at 09:00 IST (03:30 UTC)
+    - cron: '30 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-security-audit-${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  security-audit:
+    name: Weekly security & code hygiene audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-fund
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Run ESLint, TypeScript check, and build
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
+
+      - name: Scan for exposed .env files, secrets, XSS sinks, and debug logs
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const { execSync } = require('node:child_process');
+          const fs = require('node:fs');
+
+          const trackedEnv = execSync('git ls-files ".env*"', { encoding: 'utf8' })
+            .split('\n')
+            .filter((f) => f && f !== '.env.example');
+          if (trackedEnv.length > 0) {
+            throw new Error(`Tracked .env files found: ${trackedEnv.join(', ')}`);
+          }
+
+          const checks = [
+            { label: 'Hardcoded JWT/secrets in src/ or public/', cmd: 'rg -n "service_role|eyJhbGci|VAPID_PRIVATE|sk_live|sk_test|AIza" src/ public/ index.html || true' },
+            { label: 'Unsafe DOM/XSS sinks in src/', cmd: 'rg -n "dangerouslySetInnerHTML|\\.innerHTML\\b" src/ || true' },
+            { label: 'Debug console.log/debugger in src/', cmd: 'rg -n "console\\.(log|debug)|\\bdebugger\\b" src/ || true' },
+            { label: 'Wildcard CORS in Edge Functions', cmd: 'rg -n "\\"Access-Control-Allow-Origin\\":\\s*\\"\\*\\"" supabase/functions/ || true' },
+          ];
+
+          for (const check of checks) {
+            const out = execSync(check.cmd, { encoding: 'utf8' }).trim();
+            if (out) {
+              throw new Error(`${check.label} failed:\n${out}`);
+            }
+          }
+
+          const vercel = JSON.stringify(JSON.parse(fs.readFileSync('vercel.json', 'utf8')));
+          for (const header of [
+            'Content-Security-Policy',
+            'Strict-Transport-Security',
+            'X-Frame-Options',
+            'X-Content-Type-Options',
+            'Cross-Origin-Opener-Policy',
+          ]) {
+            if (!vercel.includes(header)) {
+              throw new Error(`Missing required security header in vercel.json: ${header}`);
+            }
+          }
+
+          console.log('All weekly security checks passed.');
+          NODE
