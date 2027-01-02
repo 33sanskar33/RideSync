@@ -306,7 +306,7 @@ export default function CreateRideModal({ open, onClose }: CreateRideModalProps)
         <FormField
           label="Your rider name (Leader)"
           type="text"
-          placeholder="e.g. Sanskar"
+          placeholder="Leader Rider"
           value={leaderName}
           onChange={(e) => setLeaderName(e.target.value)}
           error={errors.leaderName}

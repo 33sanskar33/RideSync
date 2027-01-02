@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 
 interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -13,23 +13,24 @@ export default function Checkbox({
   className = '',
   ...rest
 }: CheckboxProps) {
-  const fieldId = id || `checkbox-${Math.random().toString(36).slice(2, 9)}`;
+  const generatedId = useId();
+  const fieldId = id || `checkbox-${generatedId}`;
   const errorId = `${fieldId}-error`;
 
   return (
     <div className="w-full">
       <div className="flex items-start gap-2.5">
-        <div className="relative flex shrink-0 items-center pt-0.5">
+        <div className="relative mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center">
           <input
             type="checkbox"
             id={fieldId}
             aria-invalid={!!error}
             aria-describedby={error ? errorId : undefined}
-            className={`peer h-4.5 w-4.5 cursor-pointer appearance-none rounded border border-gray-300 bg-white transition-colors checked:border-ridesync-600 checked:bg-ridesync-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ridesync-500 focus-visible:ring-offset-1 ${className}`.trim()}
+            className={`peer h-[18px] w-[18px] cursor-pointer appearance-none rounded border border-gray-300 bg-white transition-colors checked:border-ridesync-600 checked:bg-ridesync-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ridesync-500 focus-visible:ring-offset-1 ${className}`.trim()}
             {...rest}
           />
           <Check
-            className="pointer-events-none absolute left-0.5 top-0.5 h-3.5 w-3.5 text-white opacity-0 peer-checked:opacity-100"
+            className="pointer-events-none absolute h-3.5 w-3.5 text-white opacity-0 peer-checked:opacity-100"
             aria-hidden="true"
             strokeWidth={3}
           />
