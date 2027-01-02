@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { formatDistanceMeters, type DistanceUnit } from '@/lib/distance';
@@ -97,19 +97,27 @@ function groupNearbyRiders(locations: RiderLocation[]): RiderGroup[] {
   }));
 }
 
+const RIDER_ICON_CACHE = new Map<string, L.DivIcon>();
+
 function createRiderIcon(color: string, count = 1) {
+  const key = `${color}|${count}`;
+  const cached = RIDER_ICON_CACHE.get(key);
+  if (cached) return cached;
+
   const size = count > 1 ? 42 : 22;
   const label = count > 1 ? String(count) : '';
   const html = count > 1
     ? '<div style="width:42px;height:42px;border-radius:50%;background:#1d4ed8;border:3px solid white;box-shadow:0 2px 8px #0005;color:white;display:flex;align-items:center;justify-content:center;font:bold 14px Arial,sans-serif">' + label + '</div>'
     : '<div style="width:18px;height:18px;border-radius:50%;background:' + color + ';border:2px solid white;box-shadow:0 2px 8px #0006"></div>';
 
-  return L.divIcon({
+  const icon = L.divIcon({
     className: 'ridesync-rider-marker',
     html,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });
+  RIDER_ICON_CACHE.set(key, icon);
+  return icon;
 }
 
 function createRiderPopup(riders: RiderLocation[], distanceUnit: DistanceUnit) {
@@ -152,7 +160,7 @@ function createRiderPopup(riders: RiderLocation[], distanceUnit: DistanceUnit) {
   return wrapper;
 }
 
-export default function RideLiveMap({
+function RideLiveMap({
   locations,
   distanceUnit = 'km',
   routeCoordinates = [],
@@ -325,3 +333,5 @@ export default function RideLiveMap({
     </div>
   );
 }
+
+export default memo(RideLiveMap);
